@@ -124,6 +124,41 @@ def calculate_rotation(ring, anchor, site_now):
     raise ValueError("현재 맵을 계산할 수 없습니다.")
 
 
+# 다음 랭크 U.A. 아일랜드 시작 시간 계산
+def calculate_next_ua_time(ring, anchor, site_now):
+
+    rows = ring.get("rows", [])
+    total_seconds = int(ring.get("total", 0)) * 60
+
+    if not rows or total_seconds <= 0:
+        raise ValueError("맵 순환 정보를 확인할 수 없습니다.")
+
+    elapsed = (int(site_now) - int(anchor)) % total_seconds
+
+    passed_seconds = 0
+    candidates = []
+
+    for row in rows:
+
+        duration = int(row["minutes"]) * 60
+
+        if row["name"] == "U.A. Island Ver. 02":
+
+            remaining = (passed_seconds - elapsed) % total_seconds
+
+            # 정확히 시작 시각이라면 다음 회차 계산
+            if remaining == 0:
+                remaining = total_seconds
+
+            candidates.append(remaining)
+
+        passed_seconds += duration
+
+    if not candidates:
+        raise ValueError("U.A. 아일랜드 맵을 찾을 수 없습니다.")
+
+    return int(site_now) + min(candidates)
+
 
 # 맵 정보 임베드 만들기
 def make_embed(data, mode_index):
@@ -329,6 +364,54 @@ async def solo_command(interaction: discord.Interaction):
 
         await interaction.followup.send(
             "솔로 맵 정보를 가져오지 못했어. 잠시 후 다시 시도해 줘!",
+            ephemeral=True
+        )
+
+# 랭크 U.A. 아일랜드 로테이션 명령어
+@bot.tree.command(
+    name="유에이",
+    description="랭크 매치의 다음 U.A. 아일랜드 로테이션 시간을 확인합니다."
+)
+async def ua_command(interaction: discord.Interaction):
+
+    await interaction.response.defer()
+
+    try:
+
+        # 최신 맵 정보 가져오기
+        data = get_site_map_data()
+
+        # 랭크 매치 데이터만 사용
+        ua_time = calculate_next_ua_time(
+            data["rings"][0],
+            data["anchor"],
+            data["now"]
+        )
+
+        embed = discord.Embed(
+            title="🏫 랭크 매치",
+            description=(
+                "**U.A. 아일랜드 예정 시간:**\n"
+                f"# <t:{ua_time}:R>\n\n"
+                "**다음 예정 시간:**\n"
+                f"<t:{ua_time}:F>"
+            ),
+            color=discord.Color.from_rgb(255, 210, 1),
+            url=SITE_URL
+        )
+
+        embed.set_footer(
+            text="MY HERO ULTRA RUMBLE MAP BOT"
+        )
+
+        await interaction.followup.send(embed=embed)
+
+    except Exception as error:
+
+        print("U.A. 로테이션 정보 오류:", error)
+
+        await interaction.followup.send(
+            "U.A. 로테이션 정보를 가져오지 못했어. 잠시 후 다시 시도해 줘!",
             ephemeral=True
         )
 
