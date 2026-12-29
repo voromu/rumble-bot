@@ -367,6 +367,8 @@ async def solo_command(interaction: discord.Interaction):
             ephemeral=True
         )
 
+
+
 # 랭크 U.A. 아일랜드 로테이션 명령어
 @bot.tree.command(
     name="유에이",
@@ -382,22 +384,41 @@ async def ua_command(interaction: discord.Interaction):
         data = get_site_map_data()
 
         # 랭크 매치 데이터만 사용
+        ring = data["rings"][0]
+
         ua_time = calculate_next_ua_time(
-            data["rings"][0],
+            ring,
             data["anchor"],
             data["now"]
         )
 
+        # 다음 U.A. 아일랜드 예정 시간은 5시간 뒤
+        next_ua_time = ua_time + (5 * 60 * 60)
+
+        # U.A. 아일랜드 맵 이미지 찾기
+        ua_row = next(
+            (
+                row for row in ring["rows"]
+                if row["name"] == "U.A. Island Ver. 02"
+            ),
+            None
+        )
+
         embed = discord.Embed(
-            title="🏫 랭크 매치",
+            title="🏫 U.A. 아일랜드 · 랭크 매치",
             description=(
-                "**U.A. 아일랜드 예정 시간:**\n"
-                f"# <t:{ua_time}:R>\n\n"
-                "**다음 예정 시간:**\n"
-                f"<t:{ua_time}:F>"
+                "**예정 시간:**\n"
+                f"# <t:{ua_time}:t>\n"
+                "**그 다음 예정 시간:**\n"
+                f"<t:{next_ua_time}:t>"
             ),
             color=discord.Color.from_rgb(255, 210, 1),
             url=SITE_URL
+        )
+
+        # U.A. 아일랜드 맵 썸네일
+        embed.set_thumbnail(
+            url="https://jp.ultrarumble.com/assets/stage/T_ui_CsutomMatch_GameModePopup_Thumb_S_st02_ver2.png"
         )
 
         embed.set_footer(
