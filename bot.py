@@ -140,21 +140,24 @@ def calculate_next_ua_time(ring, anchor, site_now):
     candidates = []
 
     for row in rows:
-
         duration = int(row["minutes"]) * 60
+
+        start_offset = passed_seconds
+        end_offset = passed_seconds + duration
 
         if row["name"] == "U.A. Island Ver. 02":
 
-            start_time = (passed_seconds - elapsed) % total_seconds
-            end_time = start_time + duration
+            # 현재 U.A. 아일랜드가 진행 중인지 확인
+            if start_offset <= elapsed < end_offset:
+                return (int(site_now) // 3600) * 3600
 
-            # 현재 U.A. 아일랜드가 진행 중인 경우
-            if start_time == 0 or start_time < end_time and start_time == 0:
-                return int(site_now)
+            # 다음 U.A. 아일랜드 시작까지 남은 시간
+            remaining = (start_offset - elapsed) % total_seconds
 
-            # 아직 시작하지 않은 다음 U.A. 아일랜드
-            if start_time > 0:
-                candidates.append(start_time)
+            if remaining == 0:
+                remaining = total_seconds
+
+            candidates.append(remaining)
 
         passed_seconds += duration
 
