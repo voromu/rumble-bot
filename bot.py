@@ -124,7 +124,8 @@ def calculate_rotation(ring, anchor, site_now):
     raise ValueError("현재 맵을 계산할 수 없습니다.")
 
 
-# 다음 랭크 U.A. 아일랜드 시작 시간 계산
+
+# 랭크 U.A. 아일랜드 시간 계산
 def calculate_next_ua_time(ring, anchor, site_now):
 
     rows = ring.get("rows", [])
@@ -144,13 +145,16 @@ def calculate_next_ua_time(ring, anchor, site_now):
 
         if row["name"] == "U.A. Island Ver. 02":
 
-            remaining = (passed_seconds - elapsed) % total_seconds
+            start_time = (passed_seconds - elapsed) % total_seconds
+            end_time = start_time + duration
 
-            # 정확히 시작 시각이라면 다음 회차 계산
-            if remaining == 0:
-                remaining = total_seconds
+            # 현재 U.A. 아일랜드가 진행 중인 경우
+            if start_time == 0 or start_time < end_time and start_time == 0:
+                return int(site_now)
 
-            candidates.append(remaining)
+            # 아직 시작하지 않은 다음 U.A. 아일랜드
+            if start_time > 0:
+                candidates.append(start_time)
 
         passed_seconds += duration
 
@@ -158,6 +162,7 @@ def calculate_next_ua_time(ring, anchor, site_now):
         raise ValueError("U.A. 아일랜드 맵을 찾을 수 없습니다.")
 
     return int(site_now) + min(candidates)
+
 
 
 # 맵 정보 임베드 만들기
@@ -393,7 +398,7 @@ async def ua_command(interaction: discord.Interaction):
         )
 
         # 다음 U.A. 아일랜드 예정 시간은 5시간 뒤
-        next_ua_time = ua_time + (5 * 60 * 60)
+        next_ua_time = ua_time + (6 * 60 * 60)
 
         # U.A. 아일랜드 맵 이미지 찾기
         ua_row = next(
